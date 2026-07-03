@@ -1,97 +1,296 @@
 import { useState } from 'react'
-import { login } from '../lib/api'
 
-export default function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
-  const [email, setEmail] = useState('analyst@vanguard.io')
-  const [password, setPassword] = useState('demo1234')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
-  const handleLogin = async () => {
+export default function LoginPage({onLogin}:{onLogin:(t:string)=>void}) {
+
+
+  const [email,setEmail] = useState("")
+  const [password,setPassword] = useState("")
+  const [error,setError] = useState("")
+  const [loading,setLoading] = useState(false)
+
+
+
+  const login = async () => {
+
+    setError("")
     setLoading(true)
-    setError('')
-    try {
-      const data = await login(email, password)
-      onLogin(data.access_token)
-    } catch {
-      // Demo mode — allow login without backend
-      const fakeToken = btoa(JSON.stringify({ sub: 'demo', email }))
-      localStorage.setItem('vanguard_token', fakeToken)
-      onLogin(fakeToken)
-    } finally {
-      setLoading(false)
+
+
+    const res = await fetch(
+      "http://127.0.0.1:8000/auth/login",
+      {
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({
+          email,
+          password
+        })
+      }
+    )
+
+
+    setLoading(false)
+
+
+    if(!res.ok){
+
+      setError("ACCESS DENIED · INVALID ANALYST KEY")
+      return
+
     }
+
+
+    const data = await res.json()
+
+    localStorage.setItem(
+      "vanguard_token",
+      data.access_token
+    )
+
+    onLogin(data.access_token)
+
   }
 
+
+
+
+
   return (
-    <div className="h-screen bg-bg flex items-center justify-center relative overflow-hidden">
-      {/* Background grid */}
+
+    <div className="min-h-screen bg-bg flex items-center justify-center relative overflow-hidden">
+
+
+
+      {/* background grid */}
+
       <div className="absolute inset-0 opacity-20"
-        style={{ backgroundImage: 'linear-gradient(rgba(0,212,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,.05) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
+        style={{
+          backgroundImage:
+          "linear-gradient(#00d4ff22 1px, transparent 1px),linear-gradient(90deg,#00d4ff22 1px,transparent 1px)",
+          backgroundSize:"40px 40px"
+        }}
+      />
 
-      {/* Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full opacity-10"
-        style={{ background: 'radial-gradient(circle, #00d4ff 0%, transparent 70%)' }} />
 
-      <div className="relative z-10 w-[400px]">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-10">
-          <svg width="56" height="56" viewBox="0 0 28 28" fill="none" className="mb-4">
-            <polygon points="14,2 26,8 26,20 14,26 2,20 2,8" fill="none" stroke="#00d4ff" strokeWidth="1.5"/>
-            <polygon points="14,6 22,10 22,18 14,22 6,18 6,10" fill="rgba(0,212,255,0.08)" stroke="#00d4ff" strokeWidth="0.8"/>
-            <circle cx="14" cy="14" r="3" fill="#00d4ff"/>
-            <line x1="14" y1="6" x2="14" y2="22" stroke="#00d4ff" strokeWidth="0.5" strokeDasharray="2,2"/>
-            <line x1="6" y1="10" x2="22" y2="18" stroke="#00d4ff" strokeWidth="0.5" strokeDasharray="2,2"/>
-            <line x1="22" y1="10" x2="6" y2="18" stroke="#00d4ff" strokeWidth="0.5" strokeDasharray="2,2"/>
-          </svg>
-          <h1 className="text-2xl font-extrabold text-accent tracking-widest uppercase">Vanguard</h1>
-          <p className="font-mono text-muted text-xs tracking-widest mt-1">OSINT PLATFORM · RESTRICTED ACCESS</p>
-        </div>
 
-        {/* Card */}
-        <div className="bg-bg2 border border-border rounded-xl p-8">
-          <div className="text-sm font-bold mb-1">Analyst Login</div>
-          <div className="font-mono text-[10px] text-muted mb-6">All sessions are logged and audited.</div>
+      <div className="relative w-[430px] bg-panel/90 border border-accent/30 rounded-2xl shadow-2xl overflow-hidden">
 
-          {error && (
-            <div className="bg-danger/10 border border-danger/30 text-danger text-xs font-mono rounded-md px-3 py-2 mb-4">{error}</div>
-          )}
 
-          <div className="mb-4">
-            <label className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-1.5">Email</label>
-            <input value={email} onChange={e => setEmail(e.target.value)}
-              className="w-full bg-bg3 border border-border rounded-md text-text font-mono text-xs px-3 py-2.5 outline-none focus:border-accent transition-all"
-              placeholder="analyst@domain.com" />
+        {/* top glow */}
+
+        <div className="h-1 bg-accent"/>
+
+
+
+        <div className="p-8">
+
+
+
+          {/* Logo */}
+
+          <div className="text-center mb-10">
+
+
+            <div className="mx-auto mb-5 w-16 h-16 border-2 border-accent rounded-xl flex items-center justify-center text-accent text-3xl">
+
+              ◈
+
+            </div>
+
+
+            <h1 className="text-3xl font-black tracking-widest text-accent">
+
+              VANGUARD
+
+            </h1>
+
+
+            <p className="font-mono text-[10px] text-muted mt-2">
+
+              OSINT PLATFORM v0.9
+
+            </p>
+
+
+            <p className="font-mono text-[10px] text-danger mt-1">
+
+              RESTRICTED ACCESS
+
+            </p>
+
+
+
           </div>
 
-          <div className="mb-6">
-            <label className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-1.5">Password</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleLogin()}
-              className="w-full bg-bg3 border border-border rounded-md text-text font-mono text-xs px-3 py-2.5 outline-none focus:border-accent transition-all"
-              placeholder="••••••••" />
+
+
+
+
+
+
+          {/* form */}
+
+
+          <div className="space-y-5">
+
+
+
+            <div>
+
+
+              <label className="font-mono text-[10px] text-muted">
+
+                ANALYST EMAIL
+
+              </label>
+
+
+              <input
+
+                value={email}
+
+                onChange={e=>setEmail(e.target.value)}
+
+                className="
+                mt-2 w-full bg-bg3 
+                border border-border 
+                rounded-md px-4 py-3
+                font-mono text-sm
+                outline-none
+                focus:border-accent
+                "
+
+              />
+
+
+            </div>
+
+
+
+
+
+            <div>
+
+
+              <label className="font-mono text-[10px] text-muted">
+
+                ACCESS PASSPHRASE
+
+              </label>
+
+
+              <input
+
+                type="password"
+
+                value={password}
+
+                onChange={e=>setPassword(e.target.value)}
+
+                className="
+                mt-2 w-full bg-bg3
+                border border-border
+                rounded-md px-4 py-3
+                font-mono text-sm
+                outline-none
+                focus:border-accent
+                "
+
+              />
+
+
+            </div>
+
+
+
+
+
+
+            {error &&
+
+              <div className="border border-danger/40 bg-danger/10 rounded p-2 text-danger font-mono text-xs">
+
+                ⚠ {error}
+
+              </div>
+
+            }
+
+
+
+
+
+
+
+            <button
+
+              onClick={login}
+
+              disabled={loading}
+
+              className="
+              w-full py-3
+              border border-accent
+              bg-accent/10
+              text-accent
+              rounded-md
+              font-bold
+              tracking-widest
+              hover:bg-accent/20
+              transition
+              "
+
+            >
+
+
+              {loading
+                ? "VERIFYING..."
+                : "ACCESS PLATFORM ▸"
+              }
+
+
+            </button>
+
+
+
+
           </div>
 
-          <button onClick={handleLogin} disabled={loading}
-            className="w-full py-2.5 bg-accent/10 border border-accent text-accent font-bold text-xs tracking-widest uppercase rounded-md hover:bg-accent/20 transition-all disabled:opacity-50">
-            {loading ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="w-3 h-3 border border-accent/30 border-t-accent rounded-full animate-spin"></span>
-                Authenticating...
-              </span>
-            ) : 'Access Platform ▸'}
-          </button>
 
-          <div className="mt-4 text-center font-mono text-[10px] text-muted">
-            Demo: any credentials work in prototype mode
+
+
+
+
+
+
+          <div className="mt-8 text-center font-mono text-[10px] text-muted">
+
+
+            Authorized analysts only
+
+            <br/>
+
+            All sessions are logged & audited
+
+
           </div>
+
+
+
+
         </div>
 
-        <div className="text-center font-mono text-[9px] text-muted mt-4 leading-relaxed">
-          For lawful investigative use only.<br/>
-          All access is logged and auditable.
-        </div>
+
+
       </div>
+
+
+
     </div>
+
   )
+
 }

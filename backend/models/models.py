@@ -7,8 +7,7 @@ import enum
 
 
 def utcnow():
-    return datetime.now(timezone.utc)
-
+    return datetime.utcnow()
 
 def new_uuid():
     return str(uuid.uuid4())

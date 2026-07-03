@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import NewCaseModal from "../components/NewCaseModal"
 
 const INITIAL_FEED = [
   { icon: '⚠', color: '#ef4444', sev: 'HIGH',  title: 'Stylometric match: @anon_x7 ↔ darkbyte_99 — 87% similarity', meta: 'Lexical density · Punctuation pattern · Sentence rhythm', time: '02:14 UTC' },
@@ -28,9 +29,11 @@ const TIMELINE = [
 ]
 
 export default function DashboardView() {
+  const [showCase,setShowCase]=useState(false)
+const [currentCase,setCurrentCase]=useState<any>(null)
   const [feed, setFeed] = useState(INITIAL_FEED)
   const [poolIdx, setPoolIdx] = useState(0)
-
+   const [stats, setStats] = useState<any>(null)
   const addItem = () => {
     const item = FEED_POOL[poolIdx % FEED_POOL.length]
     const now = new Date()
@@ -38,16 +41,48 @@ export default function DashboardView() {
     setFeed(f => [{ ...item, time: ts }, ...f])
     setPoolIdx(i => i + 1)
   }
+  useEffect(() => {
+  fetch("http://127.0.0.1:8000/api/v1/dashboard")
+    .then(res => res.json())
+    .then(data => {
+      setStats(data)
+      setFeed(data.feed)
+    })
+}, [])
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Metrics */}
       <div className="grid grid-cols-4 gap-3 p-5 flex-shrink-0">
         {[
-          { value: '1,247', label: 'Artifacts Ingested',  change: '↑ 143 in last session', changeColor: 'text-accent3', accent: '#00d4ff' },
-          { value: '87%',   label: 'Max Similarity Score',change: '⚠ High confidence match', changeColor: 'text-amber-400', accent: '#7c3aed' },
-          { value: '4',     label: 'Linked Identities',   change: '↑ 1 new cluster found',  changeColor: 'text-accent3', accent: '#10b981' },
-          { value: '12',    label: 'Signed Evidence Items',change: 'SHA-256 verified',       changeColor: 'text-accent3', accent: '#f59e0b' },
+          {
+    value: stats ? stats.artifacts : "...",
+    label: "Artifacts Ingested",
+    change: "↑ 143 in last session",
+    changeColor: "text-accent3",
+    accent: "#00d4ff",
+  },
+  {
+    value: stats ? `${stats.similarity}%` : "...",
+    label: "Max Similarity Score",
+    change: "⚠ High confidence match",
+    changeColor: "text-amber-400",
+    accent: "#7c3aed",
+  },
+  {
+    value: stats ? stats.linked_identities : "...",
+    label: "Linked Identities",
+    change: "↑ 1 new cluster found",
+    changeColor: "text-accent3",
+    accent: "#10b981",
+  },
+  {
+    value: stats ? stats.evidence_items : "...",
+    label: "Signed Evidence Items",
+    change: "SHA-256 verified",
+    changeColor: "text-accent3",
+    accent: "#f59e0b",
+  },
         ].map(m => (
           <div key={m.label} className="bg-panel border border-border rounded-lg p-4 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-0.5"
@@ -63,10 +98,12 @@ export default function DashboardView() {
       <div className="flex-1 overflow-y-auto px-5 pb-5">
         <div className="flex items-center justify-between mb-3">
           <span className="font-mono text-[10px] uppercase tracking-widest text-muted">Intelligence Feed — CASE-2024-0047</span>
-          <button onClick={addItem}
-            className="border border-border text-muted px-3 py-1 rounded text-[11px] hover:border-border2 hover:text-text transition-all">
-            Simulate Import
-          </button>
+          <button
+  onClick={() => setShowCase(true)}
+  className="border border-accent text-accent px-3 py-1 rounded text-[11px] hover:bg-accent/10 transition-all"
+>
+  + New Case
+</button>
         </div>
 
         <div className="space-y-2 mb-6">
@@ -103,8 +140,39 @@ export default function DashboardView() {
               </div>
             </div>
           ))}
-        </div>
+          </div>
       </div>
+
+
+      {showCase && (
+
+        <NewCaseModal
+
+          onClose={() => setShowCase(false)}
+
+          onCreated={(c)=>{
+
+            setCurrentCase(c)
+
+            setFeed(f => [
+              {
+                icon:"◎",
+                color:"#00d4ff",
+                sev:"INFO",
+                title:`New investigation created: ${c.username}`,
+                meta:`${c.platform} · ${c.case_number}`,
+                time:"Now"
+              },
+              ...f
+            ])
+
+          }}
+
+        />
+
+      )}
+
+
     </div>
   )
 }
